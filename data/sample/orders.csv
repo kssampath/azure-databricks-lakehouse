@@ -1,0 +1,13 @@
+order_id,customer_id,amount,status,order_date
+101,1,250.50,completed,2026-12-01
+102,2,not_a_number,completed,2026-12-02
+101,1,250.50,completed,2026-12-01
+103,2,1200.00,Completed,2026-12-02
+104,3,89.99,completed,2026-12-03
+105,3,410.00,cancelled,2026-12-03
+106,4,640.25,completed,2026-12-04
+107,1,75.00,completed,2026-12-04
+108,5,-20.00,completed,2026-12-05
+109,99,310.00,completed,2026-12-05
+110,5,999.90,completed,2026-13-45
+111,5,150.00,completed,2026-12-06

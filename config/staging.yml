@@ -1,0 +1,22 @@
+# Staging, on Azure
+catalog: staging
+internal_schema: sales_internal
+published_schema: sales
+
+# The silver step fails when a larger share of the orders is rejected.
+max_quarantine_rate: 0.05
+
+# Copy data/sample into the landing volume.
+seed_sample_data: false
+
+# Create schemas and volumes from the pipeline instead of Terraform.
+manage_schemas: false
+
+governance:
+  enabled: true
+  exempt_group: data-engineers
+  pii_group: pii-readers
+  region_groups:
+    north: sales-north
+    south: sales-south
+    west: sales-west

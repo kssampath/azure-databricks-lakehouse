@@ -1,0 +1,22 @@
+# Databricks Free Edition, for a run without Azure. Its account has none of the groups below, so the policies would hide every row and are off.
+catalog: workspace
+internal_schema: sales_internal
+published_schema: sales
+
+# The silver step fails when a larger share of the orders is rejected.
+max_quarantine_rate: 0.5
+
+# Copy data/sample into the landing volume.
+seed_sample_data: true
+
+# Create schemas and volumes from the pipeline instead of Terraform.
+manage_schemas: true
+
+governance:
+  enabled: false
+  exempt_group: data-engineers
+  pii_group: pii-readers
+  region_groups:
+    north: sales-north
+    south: sales-south
+    west: sales-west

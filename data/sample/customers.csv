@@ -1,0 +1,6 @@
+customer_id,customer_name,email,region
+1,Asha,asha@example.com,north
+2,Ravi,Ravi@Example.com,South
+3,Meera,meera@example.com,north
+4,Kabir,kabir@example.com,west
+5,Divya,divya@example.com,south
