@@ -1,0 +1,27 @@
+# Terraform (.terraform.lock.hcl is deliberately NOT ignored: commit it)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+*_override.tf
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Databricks bundles
+.databricks/
+
+# Local
+.env
+.idea/
+.vscode/
+.DS_Store
