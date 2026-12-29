@@ -1,0 +1,34 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: detect-private-key
+
+  # These use the tools on your machine, so they match what you run by hand.
+  - repo: local
+    hooks:
+      - id: terraform-fmt
+        name: terraform fmt
+        entry: terraform fmt -recursive terraform
+        language: system
+        files: \.(tf|tfvars)$
+        pass_filenames: false
+      - id: tflint
+        name: tflint
+        entry: bash -c 'tflint --recursive --config "$PWD/.tflint.hcl"'
+        language: system
+        files: \.tf$
+        pass_filenames: false
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format
+        language: system
+        types: [python]

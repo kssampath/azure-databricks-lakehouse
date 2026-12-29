@@ -1,0 +1,30 @@
+[project]
+name = "azure-databricks-lakehouse"
+version = "0.1.0"
+description = "Databricks lakehouse on Azure: infrastructure, governance and a PySpark pipeline"
+requires-python = ">=3.12"
+dependencies = ["pyyaml>=6.0"]
+
+[project.optional-dependencies]
+# Spark 4.0 is the version in Databricks Runtime 17.3 LTS.
+dev = ["pyspark==4.0.1", "pytest>=8.0", "ruff==0.16.9"]
+
+[tool.setuptools]
+packages = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# Databricks injects these into every notebook.
+builtins = ["spark", "dbutils", "display"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Notebooks set up sys.path before they import from src.
+"notebooks/**" = ["E402"]
