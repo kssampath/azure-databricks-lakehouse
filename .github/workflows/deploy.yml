@@ -1,0 +1,103 @@
+name: deploy
+
+# Plan and apply for one environment. Called by cd.yml.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: dev, staging or prod
+        type: string
+        required: true
+      run_pipeline:
+        description: Run the job after the deployment, as a smoke test
+        type: boolean
+        default: false
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  # Terraform and the Databricks CLI both use the service principal's Azure login.
+  DATABRICKS_AUTH_TYPE: azure-cli
+  TF_IN_AUTOMATION: "true"
+
+defaults:
+  run:
+    working-directory: terraform/environments/${{ inputs.environment }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    # Its own GitHub environment without reviewers. Otherwise the approval would
+    # come before the plan that the reviewer needs to read.
+    environment: ${{ inputs.environment }}-plan
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: terraform init -input=false
+      - run: terraform plan -input=false -var-file="$ENVIRONMENT.tfvars" -out=tfplan
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+      - name: Show the plan on the run page
+        run: |
+          {
+            echo "## Terraform plan: $ENVIRONMENT"
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+      # In a public repository anyone who is signed in can download artifacts
+      # and read run pages. Make the repository private before a real deployment.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+          path: terraform/environments/${{ inputs.environment }}/tfplan
+          retention-days: 1
+
+  apply:
+    needs: plan
+    runs-on: ubuntu-latest
+    # Required reviewers on the prod environment make this job wait.
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+      - uses: databricks/setup-cli@main
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+          path: terraform/environments/${{ inputs.environment }}
+      - run: terraform init -input=false
+      # Applies the reviewed file. If the state has changed since, this fails.
+      - run: terraform apply -input=false tfplan
+      - run: echo "DATABRICKS_HOST=$(terraform output -raw workspace_url)" >> "$GITHUB_ENV"
+      - name: Deploy the bundle
+        working-directory: .
+        run: databricks bundle deploy -t "$ENVIRONMENT"
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+      - name: Run the pipeline
+        if: inputs.run_pipeline
+        working-directory: .
+        run: databricks bundle run sales_pipeline -t "$ENVIRONMENT"
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}

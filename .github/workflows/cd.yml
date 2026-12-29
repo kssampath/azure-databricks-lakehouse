@@ -1,0 +1,38 @@
+name: cd
+
+# dev -> staging -> prod. Each step waits for the one before it.
+#
+# Off until the repository variable DEPLOY_ENABLED is "true", because it needs
+# an Azure subscription. docs/runbook.md lists the setup.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # OIDC login to Azure, so no client secret is stored
+
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+jobs:
+  dev:
+    if: vars.DEPLOY_ENABLED == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: dev
+      run_pipeline: true
+
+  staging:
+    needs: dev
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+
+  prod:
+    needs: staging
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: prod
