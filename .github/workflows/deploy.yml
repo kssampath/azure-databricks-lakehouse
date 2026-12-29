@@ -13,25 +13,24 @@ on:
         type: boolean
         default: false
 
-env:
-  ARM_USE_OIDC: "true"
-  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-  # Terraform and the Databricks CLI both use the service principal's Azure login.
-  DATABRICKS_AUTH_TYPE: azure-cli
-  TF_IN_AUTOMATION: "true"
-
-defaults:
-  run:
-    working-directory: terraform/environments/${{ inputs.environment }}
-
 jobs:
   plan:
     runs-on: ubuntu-latest
     # Its own GitHub environment without reviewers. Otherwise the approval would
     # come before the plan that the reviewer needs to read.
     environment: ${{ inputs.environment }}-plan
+    # Set per job: variables of a GitHub environment do not exist at the top level.
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # Terraform and the Databricks CLI both use the Azure login of this job.
+      DATABRICKS_AUTH_TYPE: azure-cli
+      TF_IN_AUTOMATION: "true"
+    defaults:
+      run:
+        working-directory: terraform/environments/${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -70,6 +69,18 @@ jobs:
     runs-on: ubuntu-latest
     # Required reviewers on the prod environment make this job wait.
     environment: ${{ inputs.environment }}
+    # Set per job: variables of a GitHub environment do not exist at the top level.
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # Terraform and the Databricks CLI both use the Azure login of this job.
+      DATABRICKS_AUTH_TYPE: azure-cli
+      TF_IN_AUTOMATION: "true"
+    defaults:
+      run:
+        working-directory: terraform/environments/${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
